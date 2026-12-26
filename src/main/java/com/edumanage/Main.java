@@ -5,6 +5,7 @@ import com.edumanage.ui.AppBrand;
 import com.edumanage.ui.DataListLayout;
 import com.edumanage.ui.InternalFormLayout;
 import com.edumanage.ui.PublicHomeView;
+import com.edumanage.service.DatabaseBackupScheduler;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -13,6 +14,7 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) {
         AppConfig.init();
+        DatabaseBackupScheduler.start();
         PublicHomeView home = new PublicHomeView(stage);
         Scene scene = new Scene(home.build(), 1200, 780);
         DataListLayout.install(stage);

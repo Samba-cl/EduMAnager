@@ -14,14 +14,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Obligations de paiement PayTech.
+ * Obligations de paiement en ligne, tous fournisseurs confondus.
  * Stockées dans la table "paiements" avec type_paiement = 'OBLIGATION'.
  * Le candidat ou l'apprenant concerné est la ligne "apprenants" liée par student_id.
  */
 public class PaymentObligationDAO {
 
     private static final String SELECT_OBLIGATION = """
-            SELECT p.id, p.reference, p.montant_du, p.devise, p.statut,
+            SELECT p.id, p.reference, p.provider, p.montant_du, p.devise, p.statut,
                    p.student_id, p.date_creation, p.date_paiement,
                    a.nom, a.prenom, a.email, a.telephone,
                    f.nom AS formation_nom
@@ -38,7 +38,8 @@ public class PaymentObligationDAO {
     public int save(
             String inscriptionReference,
             int studentId,
-            BigDecimal montantDu
+            BigDecimal montantDu,
+            String provider
     ) throws SQLException {
 
         if (montantDu == null || montantDu.compareTo(BigDecimal.ZERO) <= 0) {
@@ -47,8 +48,8 @@ public class PaymentObligationDAO {
 
         String sql = """
             INSERT INTO paiements
-            (student_id, type_paiement, reference, montant_du, montant_paye, statut)
-            VALUES (?, 'OBLIGATION', ?, ?, 0, 'EN ATTENTE')
+            (student_id, type_paiement, reference, provider, montant_du, montant_paye, statut)
+            VALUES (?, 'OBLIGATION', ?, ?, ?, 0, 'EN ATTENTE')
             """;
 
         try (Connection connection = Database.getConnection();
@@ -57,7 +58,8 @@ public class PaymentObligationDAO {
 
             statement.setInt(1, studentId);
             statement.setString(2, inscriptionReference);
-            statement.setBigDecimal(3, montantDu);
+            statement.setString(3, provider);
+            statement.setBigDecimal(4, montantDu);
 
             statement.executeUpdate();
 
@@ -145,7 +147,7 @@ public class PaymentObligationDAO {
     /**
      * Met à jour le statut d'une obligation.
      */
-    public boolean updateStatut(int id, String statut) throws SQLException {
+    public boolean updateStatut(int id, String provider, String statut) throws SQLException {
 
         if (!List.of("EN ATTENTE", "PAYÉ", "ÉCHOUÉ", "ANNULÉ")
                 .contains(statut)) {
@@ -161,6 +163,7 @@ public class PaymentObligationDAO {
                 END
             WHERE id = ?
               AND type_paiement = 'OBLIGATION'
+              AND provider = ?
             """;
 
         try (Connection connection = Database.getConnection();
@@ -169,6 +172,7 @@ public class PaymentObligationDAO {
             statement.setString(1, statut);
             statement.setString(2, statut);
             statement.setInt(3, id);
+            statement.setString(4, provider);
 
             return statement.executeUpdate() > 0;
         }
@@ -186,6 +190,7 @@ public class PaymentObligationDAO {
         return new PaymentObligation(
                 result.getInt("id"),
                 result.getString("reference"),
+                result.getString("provider"),
                 result.getString("nom"),
                 result.getString("prenom"),
                 result.getString("email"),

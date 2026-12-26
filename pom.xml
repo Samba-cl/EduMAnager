@@ -53,7 +53,7 @@
             <version>0.4</version>
         </dependency>
 
-        <!-- JSON (API PayTech) -->
+        <!-- JSON (API UnitechPay) -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>

@@ -354,19 +354,129 @@ public class StudentDAO {
      * Le comportement actuel est conservé.
      */
     public void delete(int id) throws SQLException {
+        try (Connection c = Database.getConnection()) {
+            boolean autoCommitInitial = c.getAutoCommit();
+            try {
+                c.setAutoCommit(false);
 
-        String sql = "DELETE FROM apprenants WHERE id = ?";
+                String email;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "SELECT email FROM apprenants WHERE id = ? FOR UPDATE")) {
+                    ps.setInt(1, id);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("L'apprenant à supprimer est introuvable.");
+                        email = rs.getString("email");
+                    }
+                }
 
-        try (Connection c = Database.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+                supprimerPaiements(c, id);
 
-            ps.setInt(1, id);
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM certificats WHERE student_id = ?")) {
+                    ps.setInt(1, id);
+                    ps.executeUpdate();
+                }
 
-            int lignesSupprimees = ps.executeUpdate();
+                try (PreparedStatement ps = c.prepareStatement(
+                        "DELETE FROM apprenants WHERE id = ?")) {
+                    ps.setInt(1, id);
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("L'apprenant à supprimer est introuvable.");
+                    }
+                }
 
-            if (lignesSupprimees == 0) {
-                throw new SQLException("L'apprenant à supprimer est introuvable.");
+                if (email != null && !email.isBlank()) {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "DELETE FROM utilisateurs WHERE username = ? AND role = 'APPRENANT'")) {
+                        ps.setString(1, email);
+                        ps.executeUpdate();
+                    }
+                }
+
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollbackException) {
+                    ex.addSuppressed(rollbackException);
+                }
+                throw ex;
+            } finally {
+                try {
+                    c.setAutoCommit(autoCommitInitial);
+                } catch (SQLException ignored) {
+                    // La connexion sera fermée par try-with-resources.
+                }
             }
         }
+    }
+
+    private void supprimerPaiements(Connection c, int studentId) throws SQLException {
+        String externalChildSql = """
+            SELECT child.id
+            FROM paiements child
+            JOIN paiements parent ON parent.id = child.parent_id
+            WHERE parent.student_id = ? AND child.student_id <> ?
+            LIMIT 1
+            """;
+        try (PreparedStatement ps = c.prepareStatement(externalChildSql)) {
+            ps.setInt(1, studentId);
+            ps.setInt(2, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new SQLException("Un paiement lié dépend d'un autre dossier apprenant ; suppression annulée.");
+                }
+            }
+        }
+
+        java.util.Map<Integer, Integer> parentById = new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, java.util.List<Integer>> childrenByParent = new java.util.HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT id, parent_id FROM paiements WHERE student_id = ? FOR UPDATE")) {
+            ps.setInt(1, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int paymentId = rs.getInt("id");
+                    int parentId = rs.getInt("parent_id");
+                    parentById.put(paymentId, rs.wasNull() ? null : parentId);
+                }
+            }
+        }
+        parentById.forEach((paymentId, parentId) -> {
+            if (parentId != null && parentById.containsKey(parentId)) {
+                childrenByParent.computeIfAbsent(parentId, ignored -> new java.util.ArrayList<>()).add(paymentId);
+            }
+        });
+
+        java.util.List<Integer> deleteOrder = new java.util.ArrayList<>();
+        java.util.Set<Integer> visited = new java.util.HashSet<>();
+        java.util.Set<Integer> visiting = new java.util.HashSet<>();
+        for (Integer paymentId : parentById.keySet()) {
+            ajouterOrdreSuppressionPaiement(paymentId, childrenByParent, visited, visiting, deleteOrder);
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM paiements WHERE id = ? AND student_id = ?")) {
+            for (Integer paymentId : deleteOrder) {
+                ps.setInt(1, paymentId);
+                ps.setInt(2, studentId);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    private void ajouterOrdreSuppressionPaiement(
+            int paymentId,
+            java.util.Map<Integer, java.util.List<Integer>> childrenByParent,
+            java.util.Set<Integer> visited,
+            java.util.Set<Integer> visiting,
+            java.util.List<Integer> deleteOrder) throws SQLException {
+        if (visited.contains(paymentId)) return;
+        if (!visiting.add(paymentId)) throw new SQLException("Dépendance circulaire entre paiements ; suppression annulée.");
+        for (Integer childId : childrenByParent.getOrDefault(paymentId, java.util.List.of())) {
+            ajouterOrdreSuppressionPaiement(childId, childrenByParent, visited, visiting, deleteOrder);
+        }
+        visiting.remove(paymentId);
+        visited.add(paymentId);
+        deleteOrder.add(paymentId);
     }
 }

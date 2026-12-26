@@ -36,6 +36,7 @@ public class GradeView {
 
     private final Stage stage;
     private final User user;
+    private final boolean relevesSeulement;
     private final GradeDAO dao = new GradeDAO();
     private final StudentDAO studentDAO = new StudentDAO();
     private final SubjectDAO subjectDAO = new SubjectDAO();
@@ -43,12 +44,17 @@ public class GradeView {
     private final TableView<Row> table = new TableView<>();
     private final TextField search = new TextField();
     private final Label average = new Label("Moyenne générale : -- / 20");
-    private final Label statutReleve = new Label("Sélectionnez une note pour voir l'état du relevé de l'apprenant.");
+    private final Label statutReleve = new Label("Sélectionnez un apprenant pour voir l'état de son relevé.");
     private final com.edumanage.dao.ReleveSignatureDAO signatureDAO = new com.edumanage.dao.ReleveSignatureDAO();
 
     public GradeView(Stage stage, User user) {
+        this(stage, user, false);
+    }
+
+    public GradeView(Stage stage, User user, boolean relevesSeulement) {
         this.stage = stage;
         this.user = user;
+        this.relevesSeulement = relevesSeulement;
     }
 
     public Parent build() {
@@ -72,7 +78,11 @@ public class GradeView {
         bar.setSpacing(10);
         HBox.setHgrow(search, Priority.ALWAYS);
         bar.setAlignment(Pos.CENTER_LEFT);
-        bar.getChildren().addAll(search, add, edit, del, signer);
+        if (relevesSeulement) {
+            bar.getChildren().addAll(search, signer);
+        } else {
+            bar.getChildren().addAll(search, add, edit, del, signer);
+        }
 
         average.setStyle(
             "-fx-font-size:18px;" +
@@ -95,10 +105,12 @@ public class GradeView {
         table.setPlaceholder(new Label("Aucune note enregistrée"));
 
         search.textProperty().addListener((a,b,c) -> load());
-        edit.setOnAction(e -> edit());
-        del.setOnAction(e -> delete());
+        if (!relevesSeulement) {
+            edit.setOnAction(e -> edit());
+            del.setOnAction(e -> delete());
+        }
 
-        table.setOnMouseClicked(e -> {
+        if (!relevesSeulement) table.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) edit();
         });
 
@@ -128,7 +140,7 @@ public class GradeView {
         Button back = new Button("← Retour au tableau de bord");
         back.setOnAction(e -> dashboard());
 
-        Label title = new Label("Gestion des notes");
+        Label title = new Label(relevesSeulement ? "Gestion des relevés" : "Gestion des notes");
         title.setStyle("-fx-font-size:22px;-fx-font-weight:bold;");
 
         h.getChildren().addAll(back, title);
@@ -167,7 +179,7 @@ public class GradeView {
 
             table.setItems(rows);
             // La liste est rechargée (et une note modifiée annule la signature) : l'état est réaffiché à la sélection.
-            statutReleve.setText("Sélectionnez une note pour voir l'état du relevé de l'apprenant.");
+            statutReleve.setText("Sélectionnez un apprenant pour voir l'état de son relevé.");
             statutReleve.setStyle("-fx-font-size:13px;-fx-text-fill:#5d566d;");
 
         } catch (Exception e) {
@@ -441,7 +453,7 @@ public class GradeView {
     private void signerReleve() {
         Row r = table.getSelectionModel().getSelectedItem();
         if (r == null) {
-            Alerts.info("Signer le relevé", "Sélectionnez une note de l'apprenant dont vous voulez signer le relevé.");
+            Alerts.info("Signer le relevé", "Sélectionnez un apprenant dont vous voulez signer le relevé.");
             return;
         }
         String apprenant = r.prenom() + " " + r.nom();

@@ -4,6 +4,7 @@ import com.edumanage.dao.AuthDAO;
 import com.edumanage.model.User;
 import com.edumanage.service.EmailService;
 import com.edumanage.util.Alerts;
+import com.edumanage.util.AuditContext;
 import com.edumanage.util.EssaisConnexion;
 
 import javafx.animation.Animation;
@@ -31,6 +32,7 @@ public class LoginView {
 
     public LoginView(Stage stage) {
         this.stage = stage;
+        AuditContext.setDesktopActor(null);
     }
 
     public Parent build() {
@@ -85,6 +87,7 @@ public class LoginView {
                 }
 
                 essais.reussite();
+                AuditContext.setDesktopActor(user.id());
                 HistoriqueSaisie.memoriser(usernameOrEmail);
                 DashboardNavigation.showHome(stage, user);
 

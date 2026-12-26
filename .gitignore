@@ -1,4 +1,5 @@
 target/
+backups/
 .idea/
 .vscode/
 *.iml
@@ -7,3 +8,4 @@ application-local.properties
 *.log
 mail.properties
 paytech.properties
+unitechpay.properties

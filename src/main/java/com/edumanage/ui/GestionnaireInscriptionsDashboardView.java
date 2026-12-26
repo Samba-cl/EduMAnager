@@ -36,7 +36,7 @@ public class GestionnaireInscriptionsDashboardView {
         MATIERES("▣", "Matières", "Gérer les matières et leur affectation"),
         EMPLOIS("◷", "Emplois du temps", "Consulter et organiser la semaine des cohortes"),
         SEANCES("▥", "Séances", "Consulter et gérer les séances de cours"),
-        NOTES("≡", "Notes et relevés", "Saisir les notes et générer les relevés"),
+        RELEVES("≡", "Relevés", "Consulter et signer les relevés des apprenants"),
         CERTIFICATS("◇", "Certificats", "Générer les certificats des apprenants"),
         PROFIL("◉", "Mon profil", "Gérer vos coordonnées et votre mot de passe");
 
@@ -94,7 +94,7 @@ public class GestionnaireInscriptionsDashboardView {
             case MATIERES -> new SubjectView(stage, user).build();
             case EMPLOIS -> new EmploiDuTempsView(stage, user).build();
             case SEANCES -> new SessionView(stage, user).build();
-            case NOTES -> new GradeView(stage, user).build();
+            case RELEVES -> new GradeView(stage, user, true).build();
             case CERTIFICATS -> new CertificateView(stage, user).build();
             case PROFIL -> new ProfilView(stage, user).buildContent();
         };

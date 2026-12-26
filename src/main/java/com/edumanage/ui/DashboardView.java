@@ -330,6 +330,7 @@ public class DashboardView {
         nouveauxInscrits = workspace.section("🆕   Inscriptions à finaliser",
                 () -> new NouveauxInscritsView(stage, user).build());
         attendance = workspace.section("🟢   Présences", () -> new AttendanceView(stage, user).build());
+        Button audit = workspace.section("📋   Journal d'audit", () -> new AuditView(stage, user).build());
         // Pas d'entrée « Recherche » : chaque page a sa propre barre de recherche.
         Button coordonnees = workspace.section("☎   Coordonnées du centre", () -> new CoordonneesView(stage, user).build());
         Button profile = workspace.section("👤   Mon profil", () -> new ProfilView(stage, user).buildContent());
@@ -337,7 +338,7 @@ public class DashboardView {
         Separator separator = new Separator();
         separator.setStyle("-fx-background-color:#ddd7e9;");
         side.getChildren().addAll(menu, dashboard, students, trainers, comptables, gestionnaires,
-                nouveauxInscrits, attendance, separator, coordonnees, profile);
+                nouveauxInscrits, attendance, audit, separator, coordonnees, profile);
         return side;
     }
 

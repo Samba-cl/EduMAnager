@@ -170,10 +170,10 @@ public class PaymentView {
         Tab historiqueTab = new Tab("Historique", historiqueScroll);
         historiqueTab.setClosable(false);
 
-        Tab paytechTab = new Tab("PayTech", buildPayTechContent());
-        paytechTab.setClosable(false);
+        Tab onlinePaymentsTab = new Tab("Paiements en ligne", buildOnlinePaymentContent());
+        onlinePaymentsTab.setClosable(false);
 
-        TabPane tabs = new TabPane(historiqueTab, paytechTab);
+        TabPane tabs = new TabPane(historiqueTab, onlinePaymentsTab);
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         root.setTop(header);
@@ -186,13 +186,13 @@ public class PaymentView {
     }
 
     // ============================
-    // ONGLET PAYTECH
+    // PAIEMENTS EN LIGNE
     // ============================
 
-    private VBox buildPayTechContent() {
+    private VBox buildOnlinePaymentContent() {
         Label info = new Label(
-                "Consultation des obligations de paiement PayTech. " +
-                "Les statuts sont mis à jour après confirmation serveur et ne sont pas modifiables ici."
+                "Consultation des obligations de paiement en ligne. " +
+                "Les paiements historiques PayTech restent identifiés séparément des paiements UnitechPay."
         );
         info.setWrapText(true);
         info.setStyle("-fx-text-fill:#6b7280; -fx-font-size:12px;");
@@ -208,6 +208,9 @@ public class PaymentView {
                 safe(c.getValue().email()) + " / " + safe(c.getValue().telephone())));
         TableColumn<PaymentObligation, String> formationCol = new TableColumn<>("Formation");
         formationCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().formationNom()));
+        TableColumn<PaymentObligation, String> providerCol = new TableColumn<>("Fournisseur");
+        providerCol.setCellValueFactory(c -> new SimpleStringProperty(
+                providerLabel(c.getValue().provider())));
         TableColumn<PaymentObligation, String> montantCol = new TableColumn<>("Montant dû");
         montantCol.setCellValueFactory(c -> new SimpleStringProperty(
                 formatMoney(c.getValue().montantDu().doubleValue())));
@@ -215,7 +218,8 @@ public class PaymentView {
         statutCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().statut()));
         TableColumn<PaymentObligation, String> dateCol = new TableColumn<>("Créée le");
         dateCol.setCellValueFactory(c -> new SimpleStringProperty(formatDateTime(c.getValue().dateCreation())));
-        obligationsTable.getColumns().setAll(refCol, candidatCol, emailCol, formationCol, montantCol, statutCol, dateCol);
+        obligationsTable.getColumns().setAll(
+                refCol, candidatCol, emailCol, formationCol, providerCol, montantCol, statutCol, dateCol);
         obligationsTable.setItems(obligationRows);
         obligationsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         obligationsTable.setPrefHeight(260);
@@ -234,8 +238,14 @@ public class PaymentView {
         try {
             obligationRows.setAll(obligationDAO.findAll());
         } catch (Exception ex) {
-            error("Impossible de charger les obligations PayTech : " + ex.getMessage());
+            error("Impossible de charger les obligations de paiement en ligne : " + ex.getMessage());
         }
+    }
+
+    private String providerLabel(String provider) {
+        if ("UNITECHPAY".equalsIgnoreCase(provider)) return "UnitechPay";
+        if ("PAYTECH".equalsIgnoreCase(provider)) return "PayTech (historique)";
+        return "Non renseigné";
     }
 
     private String statutHistorique(Payment payment) {

@@ -135,7 +135,7 @@ public class PaiementCandidatureDAO {
      * Enregistre un versement.
      *
      * Les modes autorisés doivent correspondre à l'ENUM SQL :
-     * ESPECES, WAVE, ORANGE_MONEY, VIREMENT, CARTE, PAYTECH.
+     * ESPECES, WAVE, ORANGE_MONEY, VIREMENT, CARTE, PAYTECH, UNITECHPAY.
      */
     public int enregistrer(
             int candidatureId,
@@ -164,7 +164,8 @@ public class PaiementCandidatureDAO {
                         "ORANGE_MONEY",
                         "VIREMENT",
                         "CARTE",
-                        "PAYTECH"
+                        "PAYTECH",
+                        "UNITECHPAY"
                 ).contains(modePaiement)) {
             throw new IllegalArgumentException(
                     "Mode de paiement invalide."
@@ -248,8 +249,8 @@ public class PaiementCandidatureDAO {
                 String insertSql = """
                         INSERT INTO paiements
                         (student_id, type_paiement, montant_paye, date_paiement,
-                         mode_paiement, reference, enregistre_par)
-                        VALUES (?, 'INSCRIPTION', ?, ?, ?, ?, ?)
+                         mode_paiement, reference, provider, enregistre_par)
+                        VALUES (?, 'INSCRIPTION', ?, ?, ?, ?, ?, ?)
                         """;
 
                 int id;
@@ -275,10 +276,13 @@ public class PaiementCandidatureDAO {
                         ps.setString(5, referencePaiement.trim());
                     }
 
+                    ps.setString(6, List.of("PAYTECH", "UNITECHPAY").contains(modePaiement)
+                            ? modePaiement : null);
+
                     if (utilisateurId == null) {
-                        ps.setNull(6, Types.INTEGER);
+                        ps.setNull(7, Types.INTEGER);
                     } else {
-                        ps.setInt(6, utilisateurId);
+                        ps.setInt(7, utilisateurId);
                     }
 
                     ps.executeUpdate();

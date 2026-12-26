@@ -110,14 +110,14 @@ public class ComptableView {
         Button edit = ActionButtons.edit(new Button("✎  Modifier"));
         edit.setOnAction(e -> editSelected());
 
-        Button delete = ActionButtons.danger(new Button("✕  Supprimer"));
-        delete.setOnAction(e -> deleteSelected());
+        Button deactivate = ActionButtons.danger(new Button("⊘  Désactiver"));
+        deactivate.setOnAction(e -> deactivateSelected());
 
-        // Même disposition que les autres pages : Ajouter · Modifier · Supprimer.
+        // Même disposition que les autres pages : Ajouter · Modifier · Désactiver.
         search.setPromptText("Rechercher par nom, prénom, email ou téléphone...");
         search.textProperty().addListener((obs, oldValue, newValue) -> filtrer());
 
-        HBox actions = new HBox(10, search, add, edit, delete);
+        HBox actions = new HBox(10, search, add, edit, deactivate);
         actions.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         HBox.setHgrow(search, Priority.ALWAYS);
 
@@ -454,10 +454,10 @@ public class ComptableView {
     }
 
     // =====================================================
-    // SUPPRESSION
+    // DESACTIVATION
     // =====================================================
 
-    private void deleteSelected() {
+    private void deactivateSelected() {
 
         User selected =
                 table.getSelectionModel()
@@ -475,8 +475,8 @@ public class ComptableView {
 
         if (
             !Alerts.confirm(
-                "Suppression",
-                "Supprimer le compte « "
+                "Désactivation",
+                "Désactiver le compte « "
                 + selected.username()
                 + " » ?"
             )
@@ -486,16 +486,17 @@ public class ComptableView {
 
         try {
 
-            dao.delete(
+            dao.deactivate(
                 selected.id()
             );
 
             load();
+            Alerts.info("Comptables", "Compte désactivé.");
 
         } catch (Exception e) {
 
             Alerts.error(
-                "Suppression",
+                "Désactivation",
                 e.getMessage()
             );
         }

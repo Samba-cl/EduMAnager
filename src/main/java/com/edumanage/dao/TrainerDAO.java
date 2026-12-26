@@ -17,11 +17,15 @@ public class TrainerDAO {
 
     public List<Trainer> search(String term) throws SQLException {
         String sql = """
-            SELECT id, nom, prenom, email, telephone, specialite
-            FROM formateurs
-            WHERE nom LIKE ? OR prenom LIKE ? OR email LIKE ? OR telephone LIKE ?
-               OR COALESCE(specialite, '') LIKE ?
-            ORDER BY nom, prenom
+            SELECT f.id, f.nom, f.prenom, f.email, f.telephone, f.specialite
+            FROM formateurs f
+            LEFT JOIN utilisateurs u
+              ON u.email = f.email
+             AND u.role = 'FORMATEUR'
+            WHERE COALESCE(u.actif, TRUE) = TRUE
+              AND (f.nom LIKE ? OR f.prenom LIKE ? OR f.email LIKE ? OR f.telephone LIKE ?
+                   OR COALESCE(f.specialite, '') LIKE ?)
+            ORDER BY f.nom, f.prenom
             """;
         String t = "%" + (term == null ? "" : term.trim()) + "%";
         List<Trainer> out = new ArrayList<>();
@@ -78,10 +82,29 @@ public class TrainerDAO {
     }
 
     public void delete(int id) throws SQLException {
-        try (Connection c = Database.getConnection();
-             PreparedStatement ps = c.prepareStatement("DELETE FROM formateurs WHERE id=?")) {
-            ps.setInt(1, id);
-            ps.executeUpdate();
+        deactivate(id);
+    }
+
+    /** Désactive le compte associé sans supprimer la fiche ni les historiques du formateur. */
+    public void deactivate(int id) throws SQLException {
+        try (Connection c = Database.getConnection()) {
+            String email;
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT email FROM formateurs WHERE id = ?")) {
+                ps.setInt(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Formateur introuvable.");
+                    }
+                    email = rs.getString("email");
+                }
+            }
+
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE utilisateurs SET actif = FALSE WHERE email = ? AND role = 'FORMATEUR'")) {
+                ps.setString(1, email);
+                ps.executeUpdate();
+            }
         }
     }
     /** Crée la fiche formateur et son compte ; renvoie le mot de passe par défaut attribué. */

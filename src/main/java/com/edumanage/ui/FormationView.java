@@ -114,7 +114,7 @@ public class FormationView {
             if(h<=0){Alerts.error("Validation","La durée doit être supérieure à 0.");return null;}
             double px;
             try{px=Double.parseDouble(prix.getText().trim().replace(" ","").replace(',','.'));}catch(Exception ex){Alerts.error("Validation","Le prix doit être un nombre (en FCFA).");return null;}
-            if(px<100){Alerts.error("Validation","Le prix de la formation doit être d'au moins 100 FCFA (minimum accepté par PayTech).");return null;}
+            if(px<100){Alerts.error("Validation","Le prix de la formation doit être d'au moins 100 FCFA (minimum accepté par UnitechPay).");return null;}
             Integer cap=null;
             String cs=capacite.getText().trim().replace(" ","");
             if(!cs.isEmpty()){

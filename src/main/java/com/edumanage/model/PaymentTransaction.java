@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public record PaymentTransaction(
         int id,
         int obligationId,
+        String provider,
         String reference,
         BigDecimal montant,
         String moyenPaiement,

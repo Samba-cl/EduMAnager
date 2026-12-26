@@ -1,0 +1,12 @@
+ Copier en "unitechpay.properties" à la racine du projet.
+# Ce fichier réel est exclu de Git. Ne partagez jamais votre clé API.
+# Les variables d'environnement correspondantes ont priorité sur ce fichier.
+
+# Clé Sandbox UnitechPay (préfixe sk_test_) pour les essais sans débit réel.
+# Remplacez-la par votre clé de production après validation des tests.
+UNITECHPAY_API_KEY=sk_test_VOTRE_CLE
+
+# URL de retour après paiement ou annulation. Facultatives pour l'application
+# de bureau ; le statut reste vérifié par l'API UnitechPay, pas par la redirection.
+UNITECHPAY_SUCCESS_URL=https://pay.unitech.sn/
+UNITECHPAY_CANCEL_URL=https://pay.unitech.sn/

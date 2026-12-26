@@ -8,6 +8,10 @@ import com.edumanage.util.Alerts;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 
@@ -26,8 +30,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
+import com.edumanage.service.UnitechPayCandidatureService;
+import com.edumanage.service.UnitechPayService;
+
+import java.sql.SQLException;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 public class ComptableDashboardView {
@@ -38,6 +48,10 @@ public class ComptableDashboardView {
     private final FixedDashboard workspace = new FixedDashboard();
     private Button payments;
     private Button search;
+    private Button dashboardHome;
+    private final Label paymentWatchStatus = new Label();
+    private final AtomicBoolean paymentCheckRunning = new AtomicBoolean();
+    private Timeline paymentPoller;
 
 
     public ComptableDashboardView(
@@ -56,8 +70,74 @@ public class ComptableDashboardView {
     // =========================================================
 
     public Parent build() {
-        Button home = workspace.section("📊   Tableau de bord", this::content);
-        return workspace.build(topBar(), sidebar(home), home);
+        dashboardHome = workspace.section("📊   Tableau de bord", this::content);
+        Parent root = workspace.build(topBar(), sidebar(dashboardHome), dashboardHome);
+        paymentPoller = new Timeline(new KeyFrame(
+                Duration.seconds(30), event -> verifierPaiementsUnitechPay()));
+        paymentPoller.setCycleCount(Animation.INDEFINITE);
+        root.sceneProperty().addListener((observable, ancienneScene, nouvelleScene) -> {
+            if (nouvelleScene == null) {
+                paymentPoller.stop();
+            } else if (UnitechPayService.estConfigure()) {
+                paymentWatchStatus.setText("UnitechPay : surveillance active");
+                paymentPoller.playFromStart();
+                verifierPaiementsUnitechPay();
+            } else {
+                paymentWatchStatus.setText("UnitechPay : clé API non configurée");
+            }
+        });
+        return root;
+    }
+
+    private void verifierPaiementsUnitechPay() {
+        if (!UnitechPayService.estConfigure()
+                || !paymentCheckRunning.compareAndSet(false, true)) {
+            return;
+        }
+
+        Thread thread = new Thread(() -> {
+            try {
+                UnitechPayCandidatureService.ResultatVerification resultat =
+                        new UnitechPayCandidatureService().verifierTous(user.id());
+                Platform.runLater(() -> {
+                    paymentCheckRunning.set(false);
+                    if (!resultat.problemes().isEmpty()) {
+                        paymentWatchStatus.setText("UnitechPay : vérification à contrôler");
+                        paymentWatchStatus.setTooltip(new javafx.scene.control.Tooltip(
+                                resultat.problemes().get(0)));
+                    } else if (resultat.payes() > 0) {
+                        paymentWatchStatus.setText("UnitechPay : paiement confirmé");
+                        paymentWatchStatus.setTooltip(null);
+                        if (workspace.isActive(dashboardHome)) {
+                            dashboardHome.fire();
+                        } else if (workspace.isActive(payments)) {
+                            payments.fire();
+                        }
+                        MaterialDialog.info(stage, "✓", "Paiement confirmé",
+                                resultat.payes() + " paiement(s) reçu(s). "
+                                        + "Les statistiques ont été actualisées.");
+                    } else {
+                        paymentWatchStatus.setText("UnitechPay : surveillance active");
+                        paymentWatchStatus.setTooltip(null);
+                    }
+                });
+            } catch (SQLException | RuntimeException ex) {
+                Platform.runLater(() -> {
+                    paymentCheckRunning.set(false);
+                    paymentWatchStatus.setText("UnitechPay : vérification impossible");
+                    paymentWatchStatus.setTooltip(new javafx.scene.control.Tooltip(ex.getMessage()));
+                    System.err.println("Vérification UnitechPay impossible : " + ex.getMessage());
+                });
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                Platform.runLater(() -> {
+                    paymentCheckRunning.set(false);
+                    paymentWatchStatus.setText("UnitechPay : vérification interrompue");
+                });
+            }
+        }, "unitechpay-payment-poll");
+        thread.setDaemon(true);
+        thread.start();
     }
 
 
@@ -141,6 +221,8 @@ public class ComptableDashboardView {
                 "-fx-text-fill:#374151;"
         );
 
+        paymentWatchStatus.setStyle("-fx-text-fill:#64748b;-fx-font-size:12px;");
+
 
         // =====================================================
         // DÉCONNEXION
@@ -177,6 +259,7 @@ public class ComptableDashboardView {
         bar.getChildren().addAll(
                 logo,
                 spacer,
+                paymentWatchStatus,
                 account,
                 logout
         );
@@ -393,7 +476,7 @@ public class ComptableDashboardView {
                     );
 
 
-            // Paiements d'inscription des candidats (dont PayTech), en plus de la scolarité.
+            // Paiements d'inscription des candidats (dont UnitechPay), en plus de la scolarité.
             double[] inscriptions = statsInscriptions();
             totalPaye += inscriptions[1];
             reste += Math.max(0, inscriptions[0] - inscriptions[1]);

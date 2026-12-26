@@ -31,6 +31,7 @@ public class ComptableDAO {
                        role
                 FROM utilisateurs
                 WHERE role = 'COMPTABLE'
+                  AND actif = TRUE
                 ORDER BY username
                 """;
 
@@ -172,12 +173,13 @@ public class ComptableDAO {
     }
 
     /**
-     * Supprime un comptable.
+     * Désactive le compte d'un comptable sans supprimer ses données.
      */
-    public void delete(int id) throws SQLException {
+    public void deactivate(int id) throws SQLException {
 
         String sql = """
-                DELETE FROM utilisateurs
+                UPDATE utilisateurs
+                SET actif = FALSE
                 WHERE id = ?
                   AND role = 'COMPTABLE'
                 """;

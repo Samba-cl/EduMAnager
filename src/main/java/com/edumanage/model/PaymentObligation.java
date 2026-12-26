@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public record PaymentObligation(
         int id,
         String inscriptionReference,
+        String provider,
         String nom,
         String prenom,
         String email,

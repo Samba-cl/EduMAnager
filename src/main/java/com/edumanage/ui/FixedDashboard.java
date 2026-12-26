@@ -49,6 +49,10 @@ final class FixedDashboard {
         return root;
     }
 
+    boolean isActive(Button section) {
+        return activeSection == section;
+    }
+
     /** Affiche une vue dans la zone de contenu en marquant la rubrique du menu comme active. */
     void display(Button section, Parent view) {
         ActionButtons.hideBackButtons(view);

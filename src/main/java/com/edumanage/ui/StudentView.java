@@ -272,18 +272,18 @@ public class StudentView {
             return;
         }
 
-        if (!Alerts.confirm("Suppression",
-                "Supprimer « " + row.prenom() + " " + row.nom() + " » ?")) {
+        String apprenant = row.prenom() + " " + row.nom();
+        if (!Alerts.confirm("Suppression définitive",
+                "Supprimer définitivement « " + apprenant + " » ?\n\n"
+                        + "Son compte, ses paiements, ses notes, ses présences, son inscription et son certificat seront supprimés.\n"
+                        + "Cette action est irréversible.")) {
             return;
         }
 
         try {
             dao.delete(row.id());
             load();
-            Alerts.info("Apprenant", "Apprenant supprimé.");
-        } catch (java.sql.SQLIntegrityConstraintViolationException ex) {
-            Alerts.error("Suppression",
-                    "Cet apprenant possède des données liées et ne peut pas être supprimé.");
+            Alerts.info("Apprenant supprimé", "Le dossier de " + apprenant + " et ses données liées ont été supprimés.");
         } catch (Exception ex) {
             Alerts.error("Suppression", ex.getMessage());
         }

@@ -26,6 +26,7 @@ public class GestionnaireDAO {
                 SELECT id, username, nom, prenom, email, telephone, role
                 FROM utilisateurs
                 WHERE role = 'GESTIONNAIRE_INSCRIPTIONS'
+                  AND actif = TRUE
                 ORDER BY nom, prenom, username
                 """;
 
@@ -146,9 +147,10 @@ public class GestionnaireDAO {
         }
     }
 
-    public void delete(int id) throws SQLException {
+    public void deactivate(int id) throws SQLException {
         String sql = """
-                DELETE FROM utilisateurs
+                UPDATE utilisateurs
+                SET actif = FALSE
                 WHERE id = ?
                   AND role = 'GESTIONNAIRE_INSCRIPTIONS'
                 """;

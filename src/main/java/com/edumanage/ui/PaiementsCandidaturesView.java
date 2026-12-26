@@ -11,8 +11,8 @@ import java.util.function.Consumer;
 import com.edumanage.dao.CandidatureDAO;
 import com.edumanage.dao.PaiementCandidatureDAO;
 import com.edumanage.model.User;
-import com.edumanage.service.PayTechCandidatureService;
-import com.edumanage.service.PayTechService;
+import com.edumanage.service.UnitechPayCandidatureService;
+import com.edumanage.service.UnitechPayService;
 
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -47,10 +47,10 @@ public class PaiementsCandidaturesView {
     private final CandidatureDAO candidatureDAO = new CandidatureDAO();
     private final PaiementCandidatureDAO paiementDAO =
             new PaiementCandidatureDAO();
-    private final PayTechCandidatureService payTech =
-            new PayTechCandidatureService();
+    private final UnitechPayCandidatureService unitechPay =
+            new UnitechPayCandidatureService();
 
-    /** Barre d'actions, désactivée pendant les appels à PayTech. */
+    /** Barre d'actions, désactivée pendant les appels à UnitechPay. */
     private HBox pied;
 
     private final ObservableList<CandidatureDAO.Candidature> candidatures =
@@ -95,7 +95,7 @@ public class PaiementsCandidaturesView {
         );
 
         Label sousTitre = new Label(
-                "Les paiements PayTech sont vérifiés automatiquement."
+                "Les paiements UnitechPay sont vérifiés automatiquement."
         );
         sousTitre.setStyle("-fx-text-fill:#64748b;");
 
@@ -186,14 +186,14 @@ public class PaiementsCandidaturesView {
             afficherFormulairePaiement(selection);
         });
 
-        Button lienPayTech = new Button("💳 Lien de paiement PayTech");
-        lienPayTech.setStyle(
+        Button lienUnitechPay = new Button("💳 Lien de paiement UnitechPay");
+        lienUnitechPay.setStyle(
                 "-fx-background-color:#1d4ed8;" +
                 "-fx-text-fill:white;" +
                 "-fx-font-weight:bold;" +
                 "-fx-padding:10 16 10 16;"
         );
-        lienPayTech.setOnAction(e -> {
+        lienUnitechPay.setOnAction(e -> {
             CandidatureDAO.Candidature selection =
                     table.getSelectionModel().getSelectedItem();
             if (selection == null) {
@@ -201,11 +201,11 @@ public class PaiementsCandidaturesView {
                         "Sélectionnez d'abord une candidature.");
                 return;
             }
-            creerLienPayTech(selection);
+            creerLienUnitechPay(selection);
         });
 
-        Button verifierPayTech = new Button("🔄 Vérifier PayTech");
-        verifierPayTech.setOnAction(e -> {
+        Button verifierUnitechPay = new Button("🔄 Vérifier UnitechPay");
+        verifierUnitechPay.setOnAction(e -> {
             CandidatureDAO.Candidature selection =
                     table.getSelectionModel().getSelectedItem();
             if (selection == null) {
@@ -213,7 +213,7 @@ public class PaiementsCandidaturesView {
                         "Sélectionnez d'abord une candidature.");
                 return;
             }
-            verifierPayTech(selection);
+            verifierUnitechPay(selection);
         });
 
         // Les boutons d'action sont placés en haut de l'écran.
@@ -227,27 +227,13 @@ public class PaiementsCandidaturesView {
         );
         transmettre.setOnAction(e -> transmettreAdmin());
 
-        pied = new HBox(12, transmettre);
+        pied = new HBox(12, lienUnitechPay, verifierUnitechPay, transmettre);
         if (!integre) {
             pied.setPadding(new Insets(10, 0, 0, 0));
             entete.getChildren().add(pied);
         }
 
         chargerCandidatures();
-
-        // Vérifie tout de suite auprès de PayTech les paiements en attente :
-        // le comptable est ainsi notifié des candidats qui viennent de payer.
-        if (PayTechService.estConfigure()) {
-            enArrierePlan(
-                    () -> payTech.verifierTous(user.id()),
-                    resultat -> {
-                        chargerCandidatures();
-                        if (resultat.payes() > 0 || !resultat.problemes().isEmpty()) {
-                            afficherResultat(resultat);
-                        }
-                    },
-                    ex -> afficherErreur("Vérification PayTech", ex.getMessage()));
-        }
 
         return root;
     }
@@ -660,18 +646,18 @@ public class PaiementsCandidaturesView {
     }
 
     // ============================================================
-    // PAYTECH
+    // UNITECHPAY
     // ============================================================
 
-    private void creerLienPayTech(CandidatureDAO.Candidature c) {
-        if (!PayTechService.estConfigure()) {
-            afficherErreur("PayTech non configuré",
-                    "Renseignez PAYTECH_API_KEY et PAYTECH_API_SECRET dans le fichier "
-                            + "paytech.properties (à la racine du projet), puis relancez l'application.");
+    private void creerLienUnitechPay(CandidatureDAO.Candidature c) {
+        if (!UnitechPayService.estConfigure()) {
+            afficherErreur("UnitechPay non configuré",
+                    "Renseignez UNITECHPAY_API_KEY dans le fichier "
+                            + "unitechpay.properties (à la racine du projet), puis relancez l'application.");
             return;
         }
         if (!"VALIDEE".equals(c.statut)) {
-            afficherInformation("Paiement PayTech",
+            afficherInformation("Paiement UnitechPay",
                     "Seules les candidatures validées et non soldées peuvent être payées.");
             return;
         }
@@ -683,7 +669,7 @@ public class PaiementsCandidaturesView {
         try {
             reste = paiementDAO.resteAPayer(c.id);
         } catch (SQLException ex) {
-            afficherErreur("Paiement PayTech", ex.getMessage());
+            afficherErreur("Paiement UnitechPay", ex.getMessage());
             return;
         }
         if (reste <= 0.001) {
@@ -693,11 +679,11 @@ public class PaiementsCandidaturesView {
         }
 
         TextInputDialog dialog = new TextInputDialog(String.valueOf(Math.round(reste)));
-        dialog.setTitle("Lien de paiement PayTech");
+        dialog.setTitle("Lien de paiement UnitechPay");
         dialog.setHeaderText("Paiement en ligne de " + c.prenom + " " + c.nom
                 + "\nReste à payer : " + monnaie(reste)
-                + ("test".equals(PayTechService.environnement())
-                        ? "\n\nMode TEST : PayTech ne débitera que 100 à 150 FCFA."
+                + (UnitechPayService.estModeTest()
+                        ? "\n\nMode TEST : paiement simulé, aucun débit réel."
                         : ""));
         dialog.setContentText("Montant à payer (FCFA) :");
 
@@ -716,7 +702,7 @@ public class PaiementsCandidaturesView {
         }
 
         enArrierePlan(
-                () -> payTech.creerLien(c, montant),
+                () -> unitechPay.creerLien(c, montant),
                 demande -> afficherLien(c, demande),
                 ex -> {
                     if (ex instanceof IllegalStateException
@@ -724,16 +710,16 @@ public class PaiementsCandidaturesView {
                             && ex.getMessage().contains("déjà en attente")) {
                         proposerAnnulation(c);
                     } else {
-                        afficherErreur("Paiement PayTech", ex.getMessage());
+                        afficherErreur("Paiement UnitechPay", ex.getMessage());
                     }
                 });
     }
 
     private void proposerAnnulation(CandidatureDAO.Candidature c) {
-        boolean confirme = MaterialDialog.builder(MaterialDialog.Kind.WARNING, "Paiement PayTech en attente")
-                .message("Un lien PayTech a déjà été créé pour " + c.prenom + " " + c.nom
+        boolean confirme = MaterialDialog.builder(MaterialDialog.Kind.WARNING, "Paiement UnitechPay en attente")
+                .message("Un checkout UnitechPay a déjà été créé pour " + c.prenom + " " + c.nom
                         + " et n'est pas encore payé.\nVoulez-vous annuler l'ancien lien ?")
-                .note("PayTech sera d'abord interrogé : si le paiement a été fait, "
+                .note("UnitechPay sera d'abord interrogé : si le paiement a été fait, "
                         + "il sera enregistré au lieu d'être annulé.")
                 .ok("Annuler l'ancien lien")
                 .cancel("Garder")
@@ -743,15 +729,15 @@ public class PaiementsCandidaturesView {
         }
 
         enArrierePlan(
-                () -> payTech.annulerEnAttente(c.id, user.id()),
+                () -> unitechPay.annulerEnAttente(c.id, user.id()),
                 resultat -> {
                     chargerCandidatures();
                     afficherResultat(resultat);
                 },
-                ex -> afficherErreur("Paiement PayTech", ex.getMessage()));
+                ex -> afficherErreur("Paiement UnitechPay", ex.getMessage()));
     }
 
-    private void afficherLien(CandidatureDAO.Candidature c, PayTechService.DemandePaiement demande) {
+    private void afficherLien(CandidatureDAO.Candidature c, UnitechPayService.DemandePaiement demande) {
         TextField lien = new TextField(demande.lienPaiement());
         lien.setEditable(false);
         lien.setPrefWidth(480);
@@ -783,31 +769,31 @@ public class PaiementsCandidaturesView {
                 Platform.runLater(() -> afficherErreur("Navigateur",
                         "Impossible d'ouvrir le navigateur. Copiez le lien à la place.\n" + ex.getMessage()));
             }
-        }, "paytech-navigateur");
+        }, "unitechpay-navigateur");
         thread.setDaemon(true);
         thread.start();
     }
 
-    private void verifierPayTech(CandidatureDAO.Candidature c) {
-        if (!PayTechService.estConfigure()) {
-            afficherErreur("PayTech non configuré",
-                    "Renseignez PAYTECH_API_KEY et PAYTECH_API_SECRET dans le fichier paytech.properties.");
+    private void verifierUnitechPay(CandidatureDAO.Candidature c) {
+        if (!UnitechPayService.estConfigure()) {
+            afficherErreur("UnitechPay non configuré",
+                    "Renseignez UNITECHPAY_API_KEY dans le fichier unitechpay.properties.");
             return;
         }
 
         enArrierePlan(
-                () -> payTech.verifier(c.id, user.id()),
+                () -> unitechPay.verifier(c.id, user.id()),
                 resultat -> {
                     chargerCandidatures();
                     afficherResultat(resultat);
                 },
-                ex -> afficherErreur("Vérification PayTech", ex.getMessage()));
+                ex -> afficherErreur("Vérification UnitechPay", ex.getMessage()));
     }
 
-    private void afficherResultat(PayTechCandidatureService.ResultatVerification r) {
+    private void afficherResultat(UnitechPayCandidatureService.ResultatVerification r) {
         if (r.payes() == 0 && r.annules() == 0 && r.enAttente() == 0 && r.problemes().isEmpty()) {
-            afficherInformation("Vérification PayTech",
-                    "Aucun paiement PayTech en attente pour ce candidat.");
+            afficherInformation("Vérification UnitechPay",
+                    "Aucun paiement UnitechPay en attente pour ce candidat.");
             return;
         }
 
@@ -820,9 +806,9 @@ public class PaiementsCandidaturesView {
         }
 
         if (r.problemes().isEmpty()) {
-            afficherInformation("Vérification PayTech", texte.toString().trim());
+            afficherInformation("Vérification UnitechPay", texte.toString().trim());
         } else {
-            afficherErreur("Vérification PayTech", texte.toString().trim());
+            afficherErreur("Vérification UnitechPay", texte.toString().trim());
         }
     }
 
@@ -844,7 +830,7 @@ public class PaiementsCandidaturesView {
                     echec.accept(ex);
                 });
             }
-        }, "paytech");
+        }, "unitechpay");
         thread.setDaemon(true);
         thread.start();
     }

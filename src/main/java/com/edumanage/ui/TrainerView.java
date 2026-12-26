@@ -34,7 +34,7 @@ public class TrainerView {
 
     private final Button add = ActionButtons.primary(new Button("+  Ajouter un formateur"));
     private final Button edit = ActionButtons.edit(new Button("✎  Modifier"));
-    private final Button delete = ActionButtons.danger(new Button("✕  Supprimer"));
+    private final Button deactivate = ActionButtons.danger(new Button("⊘  Désactiver"));
 
     public TrainerView(Stage stage, User user) {
         this.stage = stage;
@@ -60,7 +60,7 @@ public class TrainerView {
 
         // Barre de recherche et actions
         search.setPromptText("Rechercher par nom, prénom, email ou spécialité...");
-        HBox toolbar = new HBox(10, search, add, edit, delete);
+        HBox toolbar = new HBox(10, search, add, edit, deactivate);
         toolbar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         toolbar.setPadding(new Insets(5, 0, 5, 0));
         HBox.setHgrow(search, Priority.ALWAYS);
@@ -88,7 +88,7 @@ public class TrainerView {
 
         add.setOnAction(e -> openForm(null));
         edit.setOnAction(e -> editSelected());
-        delete.setOnAction(e -> deleteSelected());
+        deactivate.setOnAction(e -> deactivateSelected());
 
         table.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
@@ -323,7 +323,7 @@ public class TrainerView {
         openForm(trainer);
     }
 
-    private void deleteSelected() {
+    private void deactivateSelected() {
         Trainer trainer =
             table.getSelectionModel().getSelectedItem();
 
@@ -336,35 +336,34 @@ public class TrainerView {
         }
 
         if (!Alerts.confirm(
-                "Suppression",
-                "Supprimer « " + trainer.prenom() + " " +
+                "Désactivation",
+                "Désactiver « " + trainer.prenom() + " " +
                 trainer.nom() + " » ?")) {
             return;
         }
 
         try {
-            dao.delete(trainer.id());
+            dao.deactivate(trainer.id());
             load();
 
             Alerts.info(
                 "Formateur",
-                "Formateur supprimé."
+                "Formateur désactivé."
             );
 
         } catch (
             java.sql.SQLIntegrityConstraintViolationException ex
         ) {
             Alerts.error(
-                "Suppression",
-                "Ce formateur est responsable d'une ou plusieurs " +
-                "cohortes. Modifiez d'abord les cohortes concernées."
+                "Désactivation",
+                "Impossible de désactiver ce formateur."
             );
 
         } catch (Exception ex) {
             Alerts.error(
-                "Suppression",
+                "Désactivation",
                 ex.getMessage() == null
-                    ? "Impossible de supprimer ce formateur."
+                    ? "Impossible de désactiver ce formateur."
                     : ex.getMessage()
             );
         }

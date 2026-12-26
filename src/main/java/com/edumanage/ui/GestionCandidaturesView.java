@@ -4,8 +4,8 @@ package com.edumanage.ui;
 import com.edumanage.dao.CandidatureDAO;
 import com.edumanage.dao.CandidatureDAO.Candidature;
 import com.edumanage.service.EmailService;
-import com.edumanage.service.PayTechCandidatureService;
-import com.edumanage.service.PayTechService;
+import com.edumanage.service.UnitechPayCandidatureService;
+import com.edumanage.service.UnitechPayService;
 import com.edumanage.model.User;
 
 import javafx.application.Platform;
@@ -437,11 +437,11 @@ public class GestionCandidaturesView {
         // Le montant à payer est le prix de la formation, fixé par le gestionnaire
         // à la création de la formation (écran Formations).
         double montant = c.prixFormation;
-        if (montant < PayTechService.MONTANT_MINIMUM) {
+        if (montant < UnitechPayService.MONTANT_MINIMUM) {
             info((montant <= 0
                     ? "Le prix de la formation « " + c.formation + " » n'est pas encore fixé."
                     : "Le prix de la formation « " + c.formation + " » est inférieur au minimum de "
-                            + PayTechService.MONTANT_MINIMUM + " FCFA accepté par PayTech.")
+                            + UnitechPayService.MONTANT_MINIMUM + " FCFA accepté par UnitechPay.")
                     + "\n\nCorrigez-le dans l'écran Formations (bouton Modifier), "
                     + "puis validez à nouveau cette candidature.");
             return;
@@ -476,7 +476,7 @@ public class GestionCandidaturesView {
                         "Montant à payer : "
                                 + java.text.NumberFormat.getIntegerInstance(java.util.Locale.FRANCE)
                                 .format(Math.round(montant)) + " FCFA"))
-                .note("Le candidat recevra un e-mail de validation contenant le lien de paiement PayTech.")
+                .note("Le candidat recevra un e-mail de validation contenant le lien de paiement UnitechPay.")
                 .ok("Valider")
                 .cancel("Annuler")
                 .show();
@@ -633,17 +633,17 @@ public class GestionCandidaturesView {
                         (acceptee ? "ACCEPTÉE" : "REJETÉE")
                 );
 
-                // Candidature acceptée : l'e-mail contient le lien de paiement PayTech
+                // Candidature acceptée : l'e-mail contient le lien de paiement UnitechPay
                 // (le lien encore en attente est réutilisé s'il existe déjà).
                 String lienPaiement = null;
                 if (acceptee) {
-                    if (!PayTechService.estConfigure()) {
+                    if (!UnitechPayService.estConfigure()) {
                         throw new IllegalStateException(
-                                "PayTech n'est pas configuré (fichier paytech.properties) : "
+                                "UnitechPay n'est pas configuré (fichier unitechpay.properties) : "
                                         + "impossible de créer le lien de paiement. "
                                         + "L'e-mail n'a pas été envoyé.");
                     }
-                    lienPaiement = new PayTechCandidatureService().lienPaiement(c);
+                    lienPaiement = new UnitechPayCandidatureService().lienPaiement(c);
                 }
 
                 System.out.println("Connexion au serveur SMTP...");

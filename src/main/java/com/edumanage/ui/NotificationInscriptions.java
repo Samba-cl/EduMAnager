@@ -1,7 +1,7 @@
 package com.edumanage.ui;
 
 import com.edumanage.dao.CandidatureDAO;
-import com.edumanage.service.PayTechCandidatureService;
+import com.edumanage.service.UnitechPayCandidatureService;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -27,11 +27,11 @@ final class NotificationInscriptions {
      * @param message         texte affiché, "%d" est remplacé par le nombre
      * @param libelleBouton   texte du bouton d'action
      * @param action          ouverture de l'écran correspondant
-     * @param verifierPayTech true pour interroger d'abord PayTech (espace comptable)
+     * @param verifierUnitechPay true pour interroger d'abord UnitechPay (espace comptable)
      * @param utilisateurId   utilisateur connecté (enregistré comme auteur des versements)
      */
     static HBox banniere(String statut, String message, String libelleBouton,
-                         Runnable action, boolean verifierPayTech, Integer utilisateurId) {
+                         Runnable action, boolean verifierUnitechPay, Integer utilisateurId) {
 
         Label texte = new Label();
         texte.setWrapText(true);
@@ -55,11 +55,11 @@ final class NotificationInscriptions {
 
         Thread thread = new Thread(() -> {
             try {
-                if (verifierPayTech) {
+                if (verifierUnitechPay) {
                     try {
-                        new PayTechCandidatureService().verifierTous(utilisateurId);
+                        new UnitechPayCandidatureService().verifierTous(utilisateurId);
                     } catch (Exception ex) {
-                        System.err.println("Vérification PayTech impossible : " + ex.getMessage());
+                        System.err.println("Vérification UnitechPay impossible : " + ex.getMessage());
                     }
                 }
                 int nombre = new CandidatureDAO().compter(statut);

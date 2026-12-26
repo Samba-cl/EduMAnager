@@ -10,7 +10,6 @@ Application desktop de gestion scolaire / centre de formation.
 - MySQL
 - JDBC
 - BCrypt
-- Apache POI pour Excel
 - iText pour PDF
 
 L'interface est construite directement en Java : pas de HTML, pas de JavaScript et pas de FXML.
@@ -52,9 +51,9 @@ Dans PowerShell :
 mvn -version
 ```
 
-Puis créer la base avec `database/schema.sql` (schéma à jour : 12 tables et 4 triggers, identique à `database/schema_complet.sql`), et créer les comptes de démonstration en lançant `com.edumanage.util.CreateRoleAccounts`. Le détail des tables est dans `database/README.md`.
+Puis créer la base avec `database/schema.sql` (schéma à jour : 13 tables et 40 triggers, identique à `database/schema_complet.sql`), et créer les comptes de démonstration en lançant `com.edumanage.util.CreateRoleAccounts`. Le détail des tables est dans `database/README.md`.
 
-Pour une base existante, exécuter également `database/migration_role_gestionnaire_inscriptions.sql`, puis créer le compte gestionnaire en lançant `com.edumanage.util.CreateRoleAccounts` depuis l’IDE. Les identifiants initiaux sont documentés dans `database/README_ROLES.md`.
+Pour une base existante, exécuter également `database/migration_role_gestionnaire_inscriptions.sql` et `database/migration_journal_audit.sql`, puis créer le compte gestionnaire en lançant `com.edumanage.util.CreateRoleAccounts` depuis l’IDE. Les identifiants initiaux sont documentés dans `database/README_ROLES.md`.
 
 Ensuite :
 
